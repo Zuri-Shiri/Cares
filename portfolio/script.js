@@ -1,31 +1,32 @@
 const siteOpenStorageKey = "cares-site-open";
-const scrollPositionStorageKey = "cares-scroll-position";
+const viewIds = ["home", "about", "characters", "memories", "ratings", "contact"];
+const initialHashViewId = window.location.hash.slice(1);
+const hasInitialView = viewIds.includes(initialHashViewId);
 const siteWasOpened = sessionStorage.getItem(siteOpenStorageKey) === "true";
-const hasAboutHash = window.location.hash === "#about";
-const shouldStartAtTop = !siteWasOpened || hasAboutHash;
+const shouldOpenSite = siteWasOpened || hasInitialView;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-
-
-
-if (shouldStartAtTop) {
-  if (window.location.hash) {
-    const cleanUrl = new URL(window.location.href);
-    cleanUrl.hash = "";
-    window.history.replaceState(null, "", cleanUrl);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Tab") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }
+}, true);
 
 
-  window.scrollTo({ top: 0, behavior: "instant" });
-  window.addEventListener("pageshow", () => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, { once: true });
+
+
+
+if (!shouldOpenSite && window.location.hash) {
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.hash = "";
+  window.history.replaceState(null, "", cleanUrl);
 }
 
 
 
 
-if (siteWasOpened) {
+if (shouldOpenSite) {
   document.body.classList.add("site-open");
 }
 
@@ -50,9 +51,12 @@ function setBannerBackground() {
 
 
 function updateHeaderDocking() {
-  const shouldDock =
-    document.body.classList.contains("site-open") &&
-    window.scrollY >= bannerSection.offsetTop + bannerSection.offsetHeight;
+  const isSiteOpen = document.body.classList.contains("site-open");
+  const activeView = document.body.dataset.activeView;
+  const shouldDock = isSiteOpen && (
+    (activeView && activeView !== "home") ||
+    window.scrollY >= bannerSection.offsetTop + bannerSection.offsetHeight
+  );
 
 
 
@@ -65,22 +69,26 @@ function updateHeaderDocking() {
 
 window.addEventListener("scroll", updateHeaderDocking, { passive: true });
 window.addEventListener("resize", updateHeaderDocking);
+window.addEventListener("orientationchange", updateHeaderDocking);
 updateHeaderDocking();
 
 
 
 
 function openSite() {
-  sessionStorage.setItem(siteOpenStorageKey, "true");
-  setBannerBackground();
-  document.body.classList.add("site-open");
-  updateHeaderDocking();
-  requestAnimationFrame(() => {
-    window.scrollTo({
-      top: 0,
-      behavior: reducedMotion.matches ? "instant" : "smooth"
+  if (!reducedMotion.matches) {
+    document.body.classList.add("site-opening");
+  }
+
+  navigateToView("home", "replace");
+
+  if (!reducedMotion.matches) {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.body.classList.remove("site-opening");
+      });
     });
-  });
+  }
 }
 
 
@@ -118,92 +126,148 @@ document.querySelector(".welcome-button").addEventListener("click", (event) => {
 
 
   welcomeBlock.addEventListener("transitionend", handleTransitionEnd);
-  transitionTimeout = window.setTimeout(finishOpening, 500);
+  transitionTimeout = window.setTimeout(finishOpening, 600);
 });
-
-
-
-
-window.addEventListener("pagehide", () => {
-  if (document.body.classList.contains("site-open")) {
-    sessionStorage.setItem(scrollPositionStorageKey, String(window.scrollY));
-  }
-});
-
-
-
-
-if (siteWasOpened) {
-  setBannerBackground();
-}
-
-
-
-
-if (siteWasOpened && !shouldStartAtTop) {
-  window.addEventListener("pageshow", () => {
-    const savedScrollPosition = sessionStorage.getItem(scrollPositionStorageKey);
-
-
-
-
-    if (savedScrollPosition !== null) {
-      const scrollPosition = Number(savedScrollPosition);
-
-
-
-
-      if (Number.isFinite(scrollPosition)) {
-        requestAnimationFrame(() => {
-          window.scrollTo({ top: scrollPosition, behavior: "instant" });
-        });
-      }
-    }
-  }, { once: true });
-}
 
 
 
 
 const navigationLinks = Array.from(document.querySelectorAll(".site-nav a"));
-const pageSections = Array.from(document.querySelectorAll("main > section"));
+const siteBrand = document.querySelector(".site-brand");
+const siteNavigation = document.querySelector(".site-nav");
+const pageSections = Array.from(document.querySelectorAll("main > .story-section"));
+let pendingActiveView = null;
+let pendingActiveViewTimeout = null;
 
 
 
 
 function setActiveSection(sectionId) {
+  let activeLink = null;
+
   navigationLinks.forEach((link) => {
     if (link.getAttribute("href") === `#${sectionId}`) {
       link.setAttribute("aria-current", "location");
+      activeLink = link;
     } else {
       link.removeAttribute("aria-current");
     }
   });
+
+  if (!activeLink) {
+    return;
+  }
+
+  const navigationBounds = siteNavigation.getBoundingClientRect();
+  const linkBounds = activeLink.getBoundingClientRect();
+
+  if (linkBounds.left < navigationBounds.left || linkBounds.right > navigationBounds.right) {
+    const targetScrollLeft = siteNavigation.scrollLeft +
+      linkBounds.left -
+      navigationBounds.left -
+      (siteNavigation.clientWidth - linkBounds.width) / 2;
+
+    siteNavigation.scrollTo({
+      left: Math.max(0, targetScrollLeft),
+      behavior: reducedMotion.matches ? "instant" : "smooth"
+    });
+  }
 }
 
 
 
 
-const sectionObserver = new IntersectionObserver((entries) => {
-  const activeSection = entries
-    .filter((entry) => entry.isIntersecting)
-    .sort((first, second) => second.intersectionRatio - first.intersectionRatio)[0];
-
-
-
-
-  if (activeSection) {
-    setActiveSection(activeSection.target.id);
+function navigateToView(viewId, historyMode = "none") {
+  if (!viewIds.includes(viewId)) {
+    return;
   }
-}, {
-  rootMargin: "-40% 0px -40% 0px",
-  threshold: 0
-});
+
+  document.body.classList.add("site-open");
+  document.body.dataset.activeView = viewId;
+  sessionStorage.setItem(siteOpenStorageKey, "true");
+  setBannerBackground();
+
+  bannerSection.hidden = false;
+  pageSections.forEach((section) => {
+    section.hidden = false;
+  });
+
+  if (window.location.hash !== `#${viewId}`) {
+    if (historyMode === "push") {
+      window.history.pushState(null, "", `#${viewId}`);
+    } else if (historyMode === "replace") {
+      window.history.replaceState(null, "", `#${viewId}`);
+    }
+  }
+
+  setActiveSection(viewId);
+  pendingActiveView = viewId;
+  window.clearTimeout(pendingActiveViewTimeout);
+  pendingActiveViewTimeout = window.setTimeout(finishPendingActiveView, 3000);
+
+  if (viewId === "home") {
+    window.scrollTo({
+      top: 0,
+      behavior: reducedMotion.matches ? "instant" : "smooth"
+    });
+  } else {
+    const targetSection = pageSections.find((section) => section.id === viewId);
+    const targetTop = targetSection.getBoundingClientRect().top +
+      window.scrollY -
+      siteHeader.offsetHeight;
+
+    window.scrollTo({
+      top: targetTop,
+      behavior: reducedMotion.matches ? "instant" : "smooth"
+    });
+  }
+  updateHeaderDocking();
+}
 
 
 
 
-pageSections.forEach((section) => sectionObserver.observe(section));
+function updateActiveNavigation() {
+  if (!document.body.classList.contains("site-open")) {
+    return;
+  }
+
+  if (pendingActiveView) {
+    setActiveSection(pendingActiveView);
+    return;
+  }
+
+  const headerBottom = siteHeader.getBoundingClientRect().bottom;
+  const activeSection = pageSections.find((section) => {
+    const bounds = section.getBoundingClientRect();
+    return bounds.top <= headerBottom && bounds.bottom > headerBottom;
+  });
+  const isAtPageEnd =
+    window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+
+  if (isAtPageEnd && pageSections.length > 0) {
+    setActiveSection(pageSections[pageSections.length - 1].id);
+  } else if (activeSection) {
+    setActiveSection(activeSection.id);
+  } else if (window.scrollY <= bannerSection.offsetTop + bannerSection.offsetHeight) {
+    setActiveSection("home");
+  }
+}
+
+function finishPendingActiveView() {
+  if (!pendingActiveView) {
+    return;
+  }
+
+  const completedView = pendingActiveView;
+  pendingActiveView = null;
+  window.clearTimeout(pendingActiveViewTimeout);
+  setActiveSection(completedView);
+}
+
+window.addEventListener("scroll", updateActiveNavigation, { passive: true });
+window.addEventListener("resize", updateActiveNavigation);
+document.addEventListener("scrollend", finishPendingActiveView, { passive: true });
 
 
 
@@ -432,14 +496,14 @@ characterTrack.append(duplicateCharacterSet);
 
 
 const revealTargets = Array.from(document.querySelectorAll(
-  "#about.story-section, #characters.story-section, #memories.story-section, #ratings.story-section"
+  "#about.story-section, #characters.story-section, #memories.story-section, #ratings.story-section, #contact.story-section"
 ));
 const revealObserver = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
-    entry.target.classList.toggle("in-view", entry.isIntersecting);
+    entry.target.querySelector(".section-card").classList.toggle("in-view", entry.isIntersecting);
   });
 }, {
-  threshold: 0.12,
+  threshold: 0.01,
   rootMargin: "0px 0px -40px 0px"
 });
 
@@ -447,48 +511,56 @@ const revealObserver = new IntersectionObserver((entries) => {
 
 
 revealTargets.forEach((target) => {
-  target.classList.add("reveal-pop");
+  target.querySelector(".section-card").classList.add("reveal-pop");
   revealObserver.observe(target);
 });
 
 
 
 
+siteBrand.addEventListener("click", (event) => {
+  event.preventDefault();
+  navigateToView("home", "push");
+});
+
 navigationLinks.forEach((link) => {
   link.addEventListener("click", (event) => {
-    const targetSection = document.getElementById(link.hash.slice(1));
-    const targetCard = targetSection && targetSection.querySelector(".section-card");
-    const aboutSection = document.getElementById("about");
-    const aboutCard = aboutSection && aboutSection.querySelector(".section-card");
-
-    if (
-      targetSection &&
-      targetCard &&
-      aboutSection &&
-      aboutCard &&
-      ["about", "characters", "memories", "ratings"].includes(targetSection.id)
-    ) {
-      event.preventDefault();
-      window.history.pushState(null, "", link.hash);
-
-      const scrollMarginTop = Number.parseFloat(getComputedStyle(targetSection).scrollMarginTop);
-      const cardGap = Number.parseFloat(getComputedStyle(aboutSection).paddingTop) +
-        Number.parseFloat(getComputedStyle(aboutCard).marginTop);
-      let targetCardTop = 0;
-      let currentElement = targetCard;
-
-      while (currentElement) {
-        targetCardTop += currentElement.offsetTop;
-        currentElement = currentElement.offsetParent;
-      }
-
-      window.scrollTo({
-        top: targetCardTop - scrollMarginTop - cardGap,
-        behavior: reducedMotion.matches ? "instant" : "smooth"
-      });
-    }
+    event.preventDefault();
+    navigateToView(link.hash.slice(1), "push");
   });
 });
+
+
+
+
+function syncViewFromLocation() {
+  const viewId = window.location.hash.slice(1);
+
+  if (viewIds.includes(viewId)) {
+    navigateToView(viewId);
+  } else if (document.body.classList.contains("site-open")) {
+    navigateToView("home", "replace");
+  } else if (window.location.hash) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.hash = "";
+    window.history.replaceState(null, "", cleanUrl);
+  }
+}
+
+
+
+
+window.addEventListener("hashchange", syncViewFromLocation);
+window.addEventListener("popstate", syncViewFromLocation);
+
+
+
+
+if (shouldOpenSite) {
+  navigateToView(hasInitialView ? initialHashViewId : "home", "replace");
+} else {
+  updateHeaderDocking();
+}
 
 
 
@@ -526,6 +598,7 @@ function renderCharacterProfile(profile) {
   characterDetailProfile.hidden = !profile;
   characterDetailProfileHeading.textContent = profile ? profile.heading : "";
   characterDetailProfileBody.textContent = profile ? profile.hobbies : "";
+  characterDetailProfileBody.scrollTop = 0;
 
   characterDetailProfileButtons.forEach((button) => {
     button.textContent = button.dataset.defaultLabel;
@@ -575,6 +648,7 @@ function appendProfileCopy(content) {
 
 function renderCharacterProfileSection(profile, contentKey) {
   characterDetailProfileBody.replaceChildren();
+  characterDetailProfileBody.scrollTop = 0;
 
   if (contentKey !== "goals") {
     characterDetailProfileBody.textContent = profile[contentKey];
@@ -780,31 +854,6 @@ characterViewport.addEventListener("keydown", (event) => {
 
 
 characterDetailBack.addEventListener("click", closeCharacterDetail);
-
-
-
-
-characterDetail.addEventListener("keydown", (event) => {
-  if (event.key !== "Tab") {
-    return;
-  }
-
-  const focusableElements = [
-    characterDetailBack,
-    ...(characterDetailProfile.hidden
-      ? []
-      : [characterDetailProfileBody, ...characterDetailProfileButtons]),
-  ];
-  const focusedIndex = focusableElements.indexOf(document.activeElement);
-
-  if (event.shiftKey && focusedIndex === 0) {
-    event.preventDefault();
-    focusableElements[focusableElements.length - 1].focus({ preventScroll: true });
-  } else if (!event.shiftKey && focusedIndex === focusableElements.length - 1) {
-    event.preventDefault();
-    focusableElements[0].focus({ preventScroll: true });
-  }
-});
 
 
 

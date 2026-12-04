@@ -21,14 +21,14 @@
           <span class="welcome-letter">S</span>
         </h1>
         <p>A little bit of studying, a lot of laughter, and a lifetime of memories.</p>
-        <a class="welcome-button" href="#home">Come Hang With Us!</a>
+        <a class="welcome-button" href="#home" aria-controls="home">Come Hang With Us!</a>
       </div>
     </section>
 
 
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="site-brand" href="#home" aria-label="C.A.R.E.S home">
+        <a class="site-brand" href="#home" aria-label="C.A.R.E.S home" aria-controls="home">
           <span>C</span><span class="title-dot title-dot-coral" aria-hidden="true">•</span>
           <span>A</span><span class="title-dot title-dot-yellow" aria-hidden="true">•</span>
           <span>R</span><span class="title-dot title-dot-teal" aria-hidden="true">•</span>
@@ -37,10 +37,11 @@
         </a>
         <div class="site-header-content">
           <nav class="site-nav" aria-label="Main navigation">
-            <a href="#about">About</a>
-            <a href="#characters">Characters</a>
-            <a href="#memories">Memories</a>
-            <a href="#ratings">Ratings</a>
+            <a href="#about" aria-controls="about">About</a>
+            <a href="#characters" aria-controls="characters">Characters</a>
+            <a href="#memories" aria-controls="memories">Memories</a>
+            <a href="#ratings" aria-controls="ratings">Ratings</a>
+            <a href="#contact" aria-controls="contact">Contact</a>
           </nav>
         </div>
       </div>
@@ -227,24 +228,71 @@
         </ol>
       </div>
     </section>
+
+    <section class="story-section" id="contact" aria-labelledby="contact-title">
+      <div class="section-card contact-card">
+        <h2 id="contact-title">Interact with Us</h2>
+        <p class="contact-subtitle">We'd love to hear from you</p>
+        <div class="contact-layout">
+          <div class="contact-details">
+            <h3>Let's connect</h3>
+            <p class="contact-intro">Have a question, a kind word, or a memory to share? Send us a message.</p>
+            <ul class="contact-methods">
+              <li>
+                <span class="contact-method-icon" aria-hidden="true">✉</span>
+                <div>
+                  <span class="contact-method-label">Email</span>
+                  <a href="mailto:hello@example.com">hello@example.com</a>
+                </div>
+              </li>
+              <li>
+                <span class="contact-method-icon" aria-hidden="true">☎</span>
+                <div>
+                  <span class="contact-method-label">Phone</span>
+                  <a href="tel:+15550102026">+1 (555) 010-2026</a>
+                </div>
+              </li>
+              <li>
+                <span class="contact-method-icon" aria-hidden="true">◎</span>
+                <div>
+                  <span class="contact-method-label">Instagram</span>
+                  <span>@your.handle</span>
+                </div>
+              </li>
+            </ul>
+            <p class="contact-placeholder-note">Example details for now — replace these and the form's recipient email before publishing.</p>
+          </div>
+          <form class="contact-form" action="mailto:hello@example.com" method="post" enctype="text/plain">
+            <h3>Send us a message</h3>
+            <label for="contact-name">Your name</label>
+            <input id="contact-name" name="name" type="text" autocomplete="name" required>
+            <label for="contact-email">Email address</label>
+            <input id="contact-email" name="email" type="email" autocomplete="email" required>
+            <label for="contact-message">Message</label>
+            <textarea id="contact-message" name="message" rows="5" required></textarea>
+            <button type="submit">Send Message</button>
+          </form>
+        </div>
+      </div>
+    </section>
   </main>
   <div class="character-detail" id="character-detail" role="dialog" aria-modal="true" aria-label="Full-screen character view" hidden>
-    <button class="character-detail-back" type="button" aria-label="Back to Cast">Back</button>
     <div class="character-detail-paper">
+      <button class="character-detail-back" type="button" aria-label="Back to Cast">Back</button>
       <div class="character-detail-sheet">
         <img class="character-detail-image" alt="Character collage artwork" draggable="false">
       </div>
-    </div>
-    <p class="character-detail-quote" aria-live="polite"></p>
-    <section class="character-detail-profile" aria-labelledby="character-detail-profile-heading" hidden>
-      <h2 class="character-detail-profile-heading" id="character-detail-profile-heading">About Her</h2>
-      <div class="character-detail-profile-body" tabindex="0" aria-live="polite"></div>
+      <p class="character-detail-quote" aria-live="polite"></p>
+      <section class="character-detail-profile" aria-labelledby="character-detail-profile-heading" hidden>
+        <h2 class="character-detail-profile-heading" id="character-detail-profile-heading">About Her</h2>
+        <div class="character-detail-profile-body" tabindex="0" aria-live="polite"></div>
+      </section>
       <div class="character-detail-profile-actions">
         <button type="button" data-profile-section="goals" data-default-label="Student Goals &amp; Philosophy" aria-pressed="false">Student Goals &amp; Philosophy</button>
         <button type="button" data-profile-section="communication" data-default-label="Daily Communication Reflection" aria-pressed="false">Daily Communication Reflection</button>
         <button type="button" data-profile-section="professional" data-default-label="Professional Development Reflection" aria-pressed="false">Professional Development Reflection</button>
       </div>
-    </section>
+    </div>
   </div>
   <script src="script.js"></script>
 </body>
