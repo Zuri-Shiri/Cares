@@ -1637,8 +1637,6 @@ body.site-open.site-opening .story-section {
   aspect-ratio: 3 / 4;
   margin: 0;
   border-radius: 0.9rem;
-  perspective: 900px;
-  transform-style: preserve-3d;
   cursor: pointer;
 }
 
@@ -1659,7 +1657,6 @@ body.site-open.site-opening .story-section {
   height: 100%;
   border-radius: 0.9rem;
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3);
-  backface-visibility: hidden;
   object-fit: cover;
   transform-origin: center;
   transition: transform 250ms ease, filter 250ms ease, box-shadow 250ms ease;
