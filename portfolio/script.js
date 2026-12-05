@@ -736,37 +736,121 @@ characterCards.forEach((card) => {
 
 
 
-const duplicateCharacterSet = characterSet.cloneNode(true);
+// The cast marquee is driven from JavaScript instead of a CSS keyframe that
+// reads a measured custom property. iOS Safari does not reliably re-resolve
+// custom properties inside running keyframes, which left the row empty for
+// long stretches on iPhone. Moving the track by the measured set width every
+// frame keeps the loop seamless on every browser.
+const animationDuration = 64000;
+let characterSetWidth = 0;
 
+function createDuplicateCharacterSet() {
+  const duplicateCharacterSet = characterSet.cloneNode(true);
+  duplicateCharacterSet.setAttribute("aria-hidden", "true");
+  duplicateCharacterSet.querySelectorAll("img").forEach((image) => {
+    image.alt = "";
+  });
+  duplicateCharacterSet.querySelectorAll(".character-card").forEach((card) => {
+    card.tabIndex = -1;
+    card.removeAttribute("role");
+    card.removeAttribute("aria-label");
+    card.removeAttribute("aria-haspopup");
+    card.removeAttribute("aria-controls");
+  });
+  characterTrack.append(duplicateCharacterSet);
+}
 
+createDuplicateCharacterSet();
 
+const characterAnimation = (() => {
+  let time = 0;
+  let playing = false;
+  let lastFrameTime = null;
+  let frameId = null;
 
-duplicateCharacterSet.setAttribute("aria-hidden", "true");
-duplicateCharacterSet.querySelectorAll("img").forEach((image) => {
-  image.alt = "";
-});
-duplicateCharacterSet.querySelectorAll(".character-card").forEach((card) => {
-  card.tabIndex = -1;
-  card.removeAttribute("role");
-  card.removeAttribute("aria-label");
-  card.removeAttribute("aria-haspopup");
-  card.removeAttribute("aria-controls");
-});
-characterTrack.append(duplicateCharacterSet);
+  function render() {
+    if (characterSetWidth <= 0) {
+      return;
+    }
+    const offset = (time / animationDuration) * characterSetWidth;
+    characterTrack.style.transform = `translate3d(${offset - characterSetWidth}px, -50%, 0)`;
+  }
+
+  function step(now) {
+    frameId = null;
+    if (!playing) {
+      return;
+    }
+    if (lastFrameTime !== null) {
+      // Clamp large gaps (e.g. after the tab was in the background).
+      const elapsed = Math.min(now - lastFrameTime, 100);
+      time = (time + elapsed) % animationDuration;
+      render();
+    }
+    lastFrameTime = now;
+    frameId = requestAnimationFrame(step);
+  }
+
+  return {
+    get currentTime() {
+      return time;
+    },
+    set currentTime(value) {
+      const numericValue = Number(value) || 0;
+      time = ((numericValue % animationDuration) + animationDuration) % animationDuration;
+      render();
+    },
+    play() {
+      if (playing) {
+        return;
+      }
+      playing = true;
+      lastFrameTime = null;
+      if (frameId === null) {
+        frameId = requestAnimationFrame(step);
+      }
+    },
+    pause() {
+      playing = false;
+      lastFrameTime = null;
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId);
+        frameId = null;
+      }
+    },
+    render,
+  };
+})();
 
 function updateCharacterMarqueeDistance() {
-  const distance = characterSet.getBoundingClientRect().width;
-  if (distance > 0) {
-    characterTrack.style.setProperty("--character-marquee-distance", `${distance}px`);
+  const width = characterSet.getBoundingClientRect().width;
+  if (width <= 0) {
+    return;
   }
+  characterSetWidth = width;
+
+  // Make sure there are always enough copies to cover the viewport at every
+  // point of the loop, even on very wide screens.
+  const viewportWidth = characterViewport.getBoundingClientRect().width;
+  const requiredSets = Math.max(2, Math.ceil(viewportWidth / width) + 1);
+  while (characterTrack.children.length < requiredSets) {
+    createDuplicateCharacterSet();
+  }
+
+  characterAnimation.render();
 }
 
 updateCharacterMarqueeDistance();
 window.addEventListener("resize", updateCharacterMarqueeDistance);
+if ("ResizeObserver" in window) {
+  const characterMarqueeResizeObserver = new ResizeObserver(updateCharacterMarqueeDistance);
+  characterMarqueeResizeObserver.observe(characterSet);
+  characterMarqueeResizeObserver.observe(characterViewport);
+}
 
-const characterAnimation = characterTrack.getAnimations()[0];
-const animationDuration =
-  Number.parseFloat(getComputedStyle(characterTrack).animationDuration) * 1000;
+if (!reducedMotion.matches || window.matchMedia("(max-width: 767px)").matches) {
+  characterAnimation.play();
+}
 
 
 
