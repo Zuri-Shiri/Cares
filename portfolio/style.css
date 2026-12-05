@@ -1603,7 +1603,7 @@ body.site-open.site-opening .story-section {
   left: 0;
   display: flex;
   width: max-content;
-  animation: character-marquee-right 64s linear infinite;
+  transform: translate3d(0, -50%, 0);
   will-change: transform;
 }
 
@@ -1621,18 +1621,6 @@ body.site-open.site-opening .story-section {
 
 
 
-@keyframes character-marquee-right {
-  from {
-    transform: translate(calc(0px - var(--character-marquee-distance, 50%)), -50%);
-  }
-
-
-
-
-  to {
-    transform: translate(0, -50%);
-  }
-}
 
 
 
@@ -2099,11 +2087,6 @@ body.site-open.site-opening .story-section {
 
 
 
-@media (hover: hover) {
-  .character-marquee-viewport:hover .character-track {
-    animation-play-state: paused;
-  }
-}
 
 
 
@@ -2138,10 +2121,6 @@ body.site-open.site-opening .story-section {
   .story-section,
   .site-open .portfolio::before {
     transition: none;
-  }
-
-  .character-track {
-    animation-play-state: paused;
   }
 
   .character-detail.is-opening,
@@ -2184,11 +2163,6 @@ body.site-open.site-opening .story-section {
     }
   }
 
-  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-    .character-track {
-      animation-play-state: running;
-    }
-  }
 }
 
 
