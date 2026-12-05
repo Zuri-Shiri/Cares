@@ -882,12 +882,7 @@ function renderCharacterProfile(profile) {
     ? characterProfileSections.goals.heading
     : "";
 
-  characterDetailProfileButtons.forEach((button) => {
-    const isGoals = Boolean(profile) && button.dataset.profileSection === "goals";
-    button.textContent = isGoals ? "Hobbies/Talents" : button.dataset.defaultLabel;
-    button.dataset.active = String(isGoals);
-    button.setAttribute("aria-pressed", String(isGoals));
-  });
+  setActiveCharacterProfileSection(profile ? "goals" : "");
 
   if (profile) {
     renderCharacterProfileSection(profile, characterProfileSections.goals.contentKey);
@@ -896,6 +891,21 @@ function renderCharacterProfile(profile) {
   }
 }
 
+function setActiveCharacterProfileSection(sectionName) {
+  characterDetailProfileButtons.forEach((button) => {
+    const isHobbiesToggle = button.dataset.profileSection === "goals";
+    button.setAttribute(
+      "aria-pressed",
+      String(isHobbiesToggle ? sectionName === "hobbies" : button.dataset.profileSection === sectionName),
+    );
+    if (isHobbiesToggle) {
+      button.setAttribute(
+        "aria-label",
+        sectionName === "hobbies" ? "Show Student Goals" : "Show Hobbies and Talents",
+      );
+    }
+  });
+}
 
 
 function clearCharacterProfileBody() {
@@ -980,11 +990,7 @@ function renderCharacterHobbies(profile) {
   );
   appendCharacterHobbyRow(media.hobbiesDescription, photoFrame, true);
 
-  characterDetailProfileButtons.forEach((button) => {
-    button.textContent = button.dataset.defaultLabel;
-    button.dataset.active = "false";
-    button.setAttribute("aria-pressed", "false");
-  });
+  setActiveCharacterProfileSection("hobbies");
 }
 
 
@@ -1144,13 +1150,13 @@ function openCharacterDetail(card) {
 
 characterDetailProfileButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    const section = characterProfileSections[button.dataset.profileSection];
-    if (!activeCharacterProfile || !section) {
+    const sectionName = button.dataset.profileSection;
+    if (!activeCharacterProfile) {
       return;
     }
 
-    if (button.dataset.active === "true") {
-      if (button.dataset.profileSection === "goals") {
+    if (sectionName === "goals") {
+      if (characterDetailProfileHeading.textContent === characterProfileSections.goals.heading) {
         renderCharacterHobbies(activeCharacterProfile);
       } else {
         renderCharacterProfile(activeCharacterProfile);
@@ -1158,16 +1164,15 @@ characterDetailProfileButtons.forEach((button) => {
       return;
     }
 
+    const section = characterProfileSections[sectionName];
+    if (!section) {
+      return;
+    }
+
+    characterDetail.classList.remove("is-hobbies-view");
     characterDetailProfileHeading.textContent = section.heading;
     renderCharacterProfileSection(activeCharacterProfile, section.contentKey);
-    characterDetailProfileButtons.forEach((profileButton) => {
-      const isActive = profileButton === button;
-      profileButton.textContent = isActive
-        ? "Hobbies/Talents"
-        : profileButton.dataset.defaultLabel;
-      profileButton.dataset.active = String(isActive);
-      profileButton.setAttribute("aria-pressed", String(isActive));
-    });
+    setActiveCharacterProfileSection(sectionName);
   });
 });
 

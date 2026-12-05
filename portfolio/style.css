@@ -1967,13 +1967,11 @@ body.site-open.site-opening .story-section {
   cursor: pointer;
 }
 
-
-
-
 .character-detail-profile-actions button:nth-child(3) {
   flex-basis: 62%;
   margin-inline: auto;
 }
+
 
 @media (min-width: 1025px) {
   .character-detail-profile-actions {
@@ -2004,6 +2002,11 @@ body.site-open.site-opening .story-section {
     background: #39352e;
     color: #fff8e7;
   }
+}
+
+.character-detail-profile-actions button[aria-pressed="true"] {
+  background: #39352e;
+  color: #fff8e7;
 }
 
 
@@ -2531,18 +2534,6 @@ body.site-open.site-opening .story-section {
   color: #39352e;
 }
 
-.character-detail.is-hobbies-view .character-detail-profile-heading {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .character-detail.is-hobbies-view .character-detail-profile-body {
   display: flex;
   flex-direction: column;
@@ -2673,6 +2664,11 @@ body.site-open.site-opening .story-section {
   font-size: clamp(0.55rem, 0.7vw, 0.78rem);
 }
 
+.character-detail.is-hobbies-view .character-detail-profile-actions button[aria-pressed="true"] {
+  background: #39352e;
+  color: #fff8e7;
+}
+
 @media (max-width: 767px) {
   .character-detail.is-hobbies-view .character-detail-paper {
     display: grid;
@@ -2762,6 +2758,7 @@ body.site-open.site-opening .story-section {
   .character-detail.is-hobbies-view .character-detail-profile-actions button:nth-child(3) {
     flex-basis: 75%;
   }
+
 }
 
 
