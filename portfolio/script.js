@@ -2,8 +2,15 @@ const siteOpenStorageKey = "cares-site-open";
 const viewIds = ["home", "about", "philosophy", "characters", "memories", "ratings", "contact"];
 const initialHashViewId = window.location.hash.slice(1);
 const hasInitialView = viewIds.includes(initialHashViewId);
-const siteWasOpened = sessionStorage.getItem(siteOpenStorageKey) === "true";
-const shouldOpenSite = siteWasOpened || hasInitialView;
+// Every visit (including reloads and shared links like /#about) starts on the
+// non-scrollable welcome page. A linked section is remembered and shown once
+// the visitor presses "Come Hang With Us!".
+const pendingInitialViewId = hasInitialView ? initialHashViewId : "home";
+const shouldOpenSite = false;
+
+if ("scrollRestoration" in window.history) {
+  window.history.scrollRestoration = "manual";
+}
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 document.querySelectorAll("[data-policy-dialog]").forEach((trigger) => {
@@ -172,7 +179,7 @@ function openSite() {
     document.body.classList.add("site-opening");
   }
 
-  navigateToView("home", "replace");
+  navigateToView(pendingInitialViewId, "replace");
 
   if (!reducedMotion.matches) {
     window.requestAnimationFrame(() => {
@@ -834,6 +841,7 @@ window.addEventListener("popstate", syncViewFromLocation);
 if (shouldOpenSite) {
   navigateToView(hasInitialView ? initialHashViewId : "home", "replace");
 } else {
+  window.scrollTo(0, 0);
   updateHeaderDocking();
 }
 
